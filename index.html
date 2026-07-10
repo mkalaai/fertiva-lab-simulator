@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fertiva Pro — Lab Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  :root {
+    --bg: #080B12; --surface: #0F1320; --card: #141926; --border: #1C2438;
+    --accent: #4F8EF7; --magenta: #E8197A; --green: #22C55E;
+    --amber: #F59E0B; --red: #EF4444; --text: #E8EDF8; --muted: #5A6480; --navy: #1E2240;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px; }
+  .container { width: 100%; max-width: 460px; }
+  .logo { text-align: center; margin-bottom: 32px; }
+  .logo-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--magenta); box-shadow: 0 0 10px var(--magenta); }
+  .logo-text { font-size: 20px; font-weight: 700; }
+  .logo-text span { color: var(--magenta); }
+  .logo-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
+  .card-header { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 11px;
+    font-weight: 600; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center; }
+  .card-body { padding: 20px; }
+  .input-group { margin-bottom: 14px; }
+  label { display: block; font-size: 11px; font-weight: 600; color: var(--muted);
+    letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+  input { width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; color: var(--text);
+    font-family: 'Inter', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; }
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px;
+    font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; display: flex; align-items: center;
+    justify-content: center; gap: 8px; }
+  .btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #3B6FD4); color: white; }
+  .btn-magenta { background: linear-gradient(135deg, var(--magenta), #B01259); color: white; }
+  .btn-green { background: linear-gradient(135deg, var(--green), #16A34A); color: white; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); margin-top: 10px; }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--muted); color: var(--text); transform: none; }
+  .status { padding: 11px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px; }
+  .status.error { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: var(--red); }
+  .status.success { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); color: var(--green); }
+  .status.loading { background: rgba(79,142,247,0.08); border: 1px solid rgba(79,142,247,0.2); color: var(--accent); }
+  .hidden { display: none !important; }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: currentColor; border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .patient-pill { display: flex; align-items: center; gap: 14px; padding: 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; }
+  .avatar { width: 46px; height: 46px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--magenta), #B01259);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; flex-shrink: 0; }
+  .patient-info { flex: 1; }
+  .patient-name { font-size: 17px; font-weight: 600; margin-bottom: 3px; }
+  .patient-meta { font-size: 12px; color: var(--muted); }
+  .demo-badge { font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 20px;
+    background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+  .lab-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .lab-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+  .lab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .lab-name { flex: 1; font-weight: 500; }
+  .lab-cat { font-size: 10px; color: var(--muted); padding: 2px 8px; background: var(--navy); border-radius: 4px; }
+  .lab-ai { font-size: 10px; color: var(--accent); font-weight: 700; }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .result-btn { padding: 16px 8px; border-radius: 10px; border: 2px solid var(--border);
+    background: var(--surface); color: var(--muted); font-family: 'Inter', sans-serif;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; text-align: center; }
+  .result-btn .icon { font-size: 22px; display: block; margin-bottom: 6px; }
+  .result-btn:hover { border-color: var(--muted); color: var(--text); }
+  .result-btn.normal.active { border-color: var(--green); background: rgba(34,197,94,0.1); color: var(--green); }
+  .result-btn.abnormal.active { border-color: var(--amber); background: rgba(245,158,11,0.1); color: var(--amber); }
+  .result-btn.critical.active { border-color: var(--red); background: rgba(239,68,68,0.1); color: var(--red); }
+  .footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 16px; }
+  .tip { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="logo">
+    <div class="logo-row"><div class="logo-dot"></div>
+      <div class="logo-text">Fertiva Pro <span>Lab Simulator</span></div></div>
+    <div class="logo-sub">Demo Tool · Internal Use Only</div>
+  </div>
+
+  <div class="status hidden" id="statusBar">
+    <div class="spinner hidden" id="spinner"></div>
+    <span id="statusMsg"></span>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="loginScreen">
+    <div class="card">
+      <div class="card-header">Sign In</div>
+      <div class="card-body">
+        <div class="input-group">
+          <label>Username</label>
+          <input type="text" id="username" placeholder="demo" />
+        </div>
+        <div class="input-group" style="margin-bottom:20px">
+          <label>Password</label>
+          <input type="password" id="password" placeholder="••••••••"
+            onkeydown="if(event.key==='Enter') login()" />
+        </div>
+        <button class="btn btn-primary" onclick="login()">
+          <span>🔐</span> Sign In
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="mainScreen" class="hidden">
+    <div class="patient-pill">
+      <div class="avatar" id="avatarEl">?</div>
+      <div class="patient-info">
+        <div class="patient-name" id="patientNameEl">—</div>
+        <div class="patient-meta" id="patientMetaEl">—</div>
+      </div>
+      <div class="demo-badge">DEMO</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span>Lab Tests Ordered</span>
+        <span id="testCountEl">0 tests</span>
+      </div>
+      <div class="card-body" style="padding:14px">
+        <div class="lab-list" id="labListEl"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Select Result Type</div>
+      <div class="card-body">
+        <div class="result-grid">
+          <button class="result-btn normal" onclick="selectType('normal')">
+            <span class="icon">✅</span>NORMAL
+          </button>
+          <button class="result-btn abnormal" onclick="selectType('abnormal')">
+            <span class="icon">⚠️</span>ABNORMAL
+          </button>
+          <button class="result-btn critical" onclick="selectType('critical')">
+            <span class="icon">🔴</span>CRITICAL
+          </button>
+        </div>
+        <button class="btn btn-magenta" id="generateBtn" onclick="generate()" disabled>
+          <span id="generateLabel">🧬 Select Result Type First</span>
+        </button>
+        <button class="btn btn-ghost" onclick="refresh()">↩ Fetch Latest Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOWNLOAD -->
+  <div id="downloadScreen" class="hidden">
+    <div class="card">
+      <div class="card-header">
+        <span>Report Ready</span>
+        <span style="color:var(--green);font-size:11px">✓ Generated</span>
+      </div>
+      <div class="card-body">
+        <div style="text-align:center;padding:10px 0 20px">
+          <div style="font-size:44px;margin-bottom:10px">📄</div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:4px" id="reportTitleEl">Lab Report</div>
+          <div style="font-size:12px;color:var(--muted)">Opens in new tab → Print → Save as PDF → Upload to Fertiva Pro</div>
+        </div>
+        <button class="btn btn-green" onclick="openAndPrint()">
+          🖨️ Open Report & Save as PDF
+        </button>
+        <button class="btn btn-ghost" onclick="goBack()">↩ Generate Another</button>
+      </div>
+    </div>
+    <div class="tip">
+      When the report opens:<br>
+      Press <strong>Cmd+P</strong> → Change destination to <strong>"Save as PDF"</strong> → Save
+    </div>
+  </div>
+
+  <div class="footer">Fertiva Pro · Not for clinical use · Ainova Technologies</div>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3001';
+const API_KEY = 'FERTIVA_DEMO_MEDICALL_2026';
+const DEMO_USER = 'demo';
+const DEMO_PASS = 'Fertiva@2026';
+
+let consultationData = null;
+let selectedType = null;
+let reportHtml = null;
+
+async function login() {
+  const user = document.getElementById('username').value.trim();
+  const pass = document.getElementById('password').value.trim();
+  if (user !== DEMO_USER || pass !== DEMO_PASS) {
+    showStatus('error', 'Invalid username or password'); return;
+  }
+  showStatus('loading', 'Connecting to Fertiva Pro...', true);
+  await fetchConsultation();
+}
+
+async function fetchConsultation() {
+  try {
+    const res = await fetch(`${API_URL}/demo/latest`, {
+      headers: { 'x-demo-api-key': API_KEY }
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || `Error ${res.status}`);
+    }
+    consultationData = await res.json();
+    renderMain();
+    hideStatus();
+    show('mainScreen'); hide('loginScreen'); hide('downloadScreen');
+  } catch (err) {
+    showStatus('error', `Failed: ${err.message}`);
+  }
+}
+
+function renderMain() {
+  const name = consultationData.displayName;
+  document.getElementById('patientNameEl').textContent = name;
+  document.getElementById('avatarEl').textContent = name.charAt(0).toUpperCase();
+  const date = new Date(consultationData.consultationDate)
+    .toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+  document.getElementById('patientMetaEl').textContent = `Consultation: ${date}`;
+  document.getElementById('testCountEl').textContent = `${consultationData.testCount} tests`;
+  const list = document.getElementById('labListEl');
+  list.innerHTML = '';
+  consultationData._aiContext.labOrders.forEach(o => {
+    list.innerHTML += `<div class="lab-item">
+      <div class="lab-dot"></div>
+      <div class="lab-name">${o.testName}</div>
+      <span class="lab-cat">${o.category}</span>
+      ${o.aiSuggested ? '<span class="lab-ai">AI</span>' : ''}
+    </div>`;
+  });
+  selectedType = null;
+  document.querySelectorAll('.result-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('generateBtn').disabled = true;
+  document.getElementById('generateLabel').textContent = '🧬 Select Result Type First';
+}
+
+function selectType(type) {
+  selectedType = type;
+  document.querySelectorAll('.result-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.result-btn.${type}`).classList.add('active');
+  const labels = { normal:'✅ Generate Normal Results', abnormal:'⚠️ Generate Abnormal Results', critical:'🔴 Generate Critical Results' };
+  document.getElementById('generateBtn').disabled = false;
+  document.getElementById('generateLabel').textContent = labels[type];
+}
+
+async function generate() {
+  if (!selectedType || !consultationData) return;
+  document.getElementById('generateBtn').disabled = true;
+  document.getElementById('generateLabel').textContent = 'Generating...';
+  showStatus('loading', 'Claude Opus 4.8 generating realistic lab values...', true);
+
+  const ctx = consultationData._aiContext;
+  const guide = {
+    normal: 'All values within normal reference ranges. Minimal clinical concern.',
+    abnormal: 'Values outside normal ranges indicating the fertility condition. Moderate clinical concern requiring intervention.',
+    critical: 'Severely abnormal values. Urgent clinical concern requiring immediate aggressive intervention.'
+  };
+
+  const prompt = `Patient: ${ctx.patient.gender}, Age ${ctx.patient.age}, BMI ${ctx.patient.bmi || 'N/A'}
+Existing conditions: ${ctx.patient.existingConditions?.join(', ') || 'None'}
+Consultation summary: ${ctx.summary || ctx.transcript?.slice(0, 400) || 'IVF consultation'}
+Lab tests ordered: ${ctx.labOrders.map(o => o.testName).join(', ')}
+Result type: ${selectedType.toUpperCase()} — ${guide[selectedType]}
+
+Generate realistic Indian lab values for each test. Return JSON only:
+{
+  "condition": "Primary condition identified",
+  "urgency": "ROUTINE|URGENT|CRITICAL",
+  "labResults": [
+    {
+      "testName": "exact name from ordered list",
+      "value": "result with unit",
+      "referenceRange": "Indian lab standard range",
+      "flag": "N|L|H|C",
+      "interpretation": "one line clinical note"
+    }
+  ],
+  "clinicalSummary": "2-3 sentence overall summary"
+}
+Flag: N=Normal L=Low H=High C=Critical.`;
+
+  try {
+    const res = await fetch(`${API_URL}/demo/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-demo-api-key': API_KEY },
+      body: JSON.stringify({ prompt })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || `Server error ${res.status}`);
+    }
+    const report = await res.json();
+    reportHtml = buildPDF(report, consultationData.displayName, ctx.patient);
+    document.getElementById('reportTitleEl').textContent = `${report.condition} — ${selectedType.toUpperCase()}`;
+    hideStatus();
+    hide('mainScreen');
+    show('downloadScreen');
+  } catch (err) {
+    showStatus('error', `Generation failed: ${err.message}`);
+    document.getElementById('generateBtn').disabled = false;
+    const labels = { normal:'✅ Generate Normal Results', abnormal:'⚠️ Generate Abnormal Results', critical:'🔴 Generate Critical Results' };
+    document.getElementById('generateLabel').textContent = labels[selectedType];
+  }
+}
+
+function buildPDF(r, name, patient) {
+  const fc = { N:'#16a34a', L:'#dc2626', H:'#d97706', C:'#dc2626' };
+  const fl = { N:'✓ NORMAL', L:'↓ LOW', H:'↑ HIGH', C:'⚠ CRITICAL' };
+  const uc = { ROUTINE:'#16a34a', URGENT:'#d97706', CRITICAL:'#dc2626' };
+  const rows = r.labResults.map(x => `
+    <tr>
+      <td style="padding:9px 12px;border-bottom:1px solid #eee;font-weight:500">${x.testName}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid #eee;font-weight:700;color:${fc[x.flag]||'#333'}">${x.value}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid #eee;color:#666;font-size:12px">${x.referenceRange}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid #eee;font-size:11px;font-weight:700;color:${fc[x.flag]||'#333'}">${fl[x.flag]||x.flag}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid #eee;font-size:11px;color:#666">${x.interpretation}</td>
+    </tr>`).join('');
+  const today = new Date().toLocaleDateString('en-IN',{ day:'numeric', month:'long', year:'numeric' });
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <style>
+    @media print { body { margin: 0; } .no-print { display: none; } }
+    body{font-family:Arial,sans-serif;max-width:800px;margin:30px auto;color:#1a1a2e;padding:0 20px;font-size:13px}
+    .hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1E2240;padding-bottom:16px;margin-bottom:20px}
+    .clinic{font-size:20px;font-weight:700;color:#1E2240}.sub{font-size:11px;color:#666;margin-top:3px}
+    .badge{background:#fee2e2;color:#dc2626;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:700}
+    .title{font-size:16px;font-weight:700;color:#1E2240;padding:10px 14px;background:#f0f4ff;border-left:4px solid #1E2240;border-radius:0 6px 6px 0;margin-bottom:14px}
+    .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#f9fafb;padding:14px;border-radius:8px;margin-bottom:16px}
+    .ml{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+    .mv{font-size:13px;font-weight:600}
+    .urg{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse;margin-bottom:20px}
+    th{background:#1E2240;color:#fff;padding:9px 12px;text-align:left;font-size:11px;letter-spacing:.05em}
+    .sum{background:#f0f4ff;border-left:4px solid #1E2240;padding:12px 16px;border-radius:0 6px 6px 0;font-size:13px;line-height:1.7;margin-bottom:20px}
+    .foot{text-align:center;font-size:10px;color:#999;border-top:1px solid #eee;padding-top:14px;line-height:1.8}
+    .print-btn{position:fixed;top:20px;right:20px;background:#1E2240;color:white;border:none;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+  </style></head><body>
+  <button class="print-btn no-print" onclick="window.print()">🖨️ Save as PDF</button>
+  <div class="hdr">
+    <div><div class="clinic">Fertiva Pro Fertility Clinic</div>
+    <div class="sub">Advanced Reproductive Medicine | Lab ID: FP-${Date.now().toString(36).toUpperCase()}</div></div>
+    <span class="badge">⚠ DEMO REPORT</span>
+  </div>
+  <div class="title">🧬 ${r.condition} — Diagnostic Panel</div>
+  <div class="meta">
+    <div><div class="ml">Patient</div><div class="mv">${name}</div></div>
+    <div><div class="ml">Age / Gender</div><div class="mv">${patient.age} yrs · ${patient.gender}</div></div>
+    <div><div class="ml">Sample Date</div><div class="mv">${today}</div></div>
+    <div><div class="ml">Blood Group</div><div class="mv">${(patient.bloodGroup||'—').replace('_',' ')}</div></div>
+  </div>
+  <span class="urg" style="background:${uc[r.urgency]||'#16a34a'}22;color:${uc[r.urgency]||'#16a34a'};border:1px solid ${uc[r.urgency]||'#16a34a'}44">
+    ${r.urgency||'ROUTINE'} PRIORITY
+  </span>
+  <table>
+    <thead><tr><th>TEST</th><th>RESULT</th><th>REFERENCE</th><th>FLAG</th><th>INTERPRETATION</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <div class="sum"><strong>Clinical Summary:</strong> ${r.clinicalSummary}</div>
+  <div class="foot">DEMO REPORT — Not for clinical use. Generated by Fertiva Pro Lab Simulator.<br>
+  Fertiva Pro © 2026 — AI-Powered IVF Clinic Management | Ainova Technologies</div>
+  <script>window.onload = function(){ window.print(); }<\/script>
+  </body></html>`;
+}
+
+function openAndPrint() {
+  if (!reportHtml) return;
+  const win = window.open('', '_blank');
+  win.document.write(reportHtml);
+  win.document.close();
+}
+
+function goBack() { reportHtml = null; hide('downloadScreen'); show('mainScreen'); renderMain(); }
+function refresh() { showStatus('loading','Fetching latest consultation...',true); fetchConsultation(); }
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+function showStatus(type, msg, loading=false) {
+  const bar = document.getElementById('statusBar');
+  bar.className = `status ${type}`; bar.classList.remove('hidden');
+  document.getElementById('statusMsg').textContent = msg;
+  const sp = document.getElementById('spinner');
+  loading ? sp.classList.remove('hidden') : sp.classList.add('hidden');
+}
+function hideStatus() { document.getElementById('statusBar').classList.add('hidden'); }
+</script>
+</body>
+</html>
